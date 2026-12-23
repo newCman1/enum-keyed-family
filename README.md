@@ -152,7 +152,7 @@ $ python3 skills/enum-keyed-family/scripts/manager_audit.py --root src
 ## Contents
 
 - `skills/enum-keyed-family/SKILL.md` — 3-step decision order, class shape, singleton layer, table filling, downcast levels (A/B/C), and 9-item audit checklist.
-- `skills/enum-keyed-family/scripts/manager_audit.py` — read-only C++ scanner for manager header leaks, downcast spread, repeated handlers, base bloat, and raw-pointer getters (no external dependencies).
+- `skills/enum-keyed-family/scripts/manager_audit.py` — fast, regex-based read-only C++ scanner for manager header leaks, downcast spread, repeated handlers, base bloat, and raw-pointer getters (no compiler/AST dependencies).
 - `tests/` — unit tests for the scanner.
 
 ## Install

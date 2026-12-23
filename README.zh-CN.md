@@ -152,7 +152,7 @@ $ python3 skills/enum-keyed-family/scripts/manager_audit.py --root src
 ## 仓库内容
 
 - `skills/enum-keyed-family/SKILL.md` — 3 步决策顺序、类结构、单例层、建表规范、A/B/C 三级下转型收口与 9 项审计清单。
-- `skills/enum-keyed-family/scripts/manager_audit.py` — 只读 C++ 扫描器，检测管理器头文件泄漏、强转扩散、重复回调、基类膨胀与裸指针访问器（零第三方依赖）。
+- `skills/enum-keyed-family/scripts/manager_audit.py` — 基于正则的只读 C++ 快速扫描雷达，检测管理器头文件泄漏、强转扩散、重复回调、基类膨胀与裸指针访问器（无需编译器/AST 依赖）。
 - `tests/` — 扫描器的单元测试。
 
 ## 安装
