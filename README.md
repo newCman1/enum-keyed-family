@@ -2,9 +2,7 @@
 
 An [Agent Skill](https://agentskills.io/specification) for the "manager + enum + common base" pattern in C++: when to use it, how to shape it, and how to keep downcasts from leaking into caller files.
 
-## What it is for
-
-A family of subclasses often grows a factory keyed by an enum, then callers start casting to subclasses in many files, and the base grows methods only two members use. This skill gives the decision order first — most code needs a plain base class and nothing more — then the rules for the manager, the optional singleton, the fill-once table, and where a cast is allowed.
+Most code needs none of it. The skill gives the decision order first — plain base class unless callers pick by key, singleton only when that key answers process-wide — then the rules for the manager, the fill-once table, and where a cast is allowed.
 
 ## Before / after
 
@@ -72,20 +70,20 @@ The scanner reports these before the fix:
 
 ```text
 $ python3 skills/enum-keyed-family/scripts/manager_audit.py --root src
-== 1. manager candidates ==
-   ItemManager.h    includes=3    [table] get(ItemKind), create(ItemKind)
+== 1. manager candidates ... ==
+   ItemManager.h    includes=3    [table] get(ItemKind)
       family=ItemBase  subclasses=2  headerImports=2
       !! header pulls in its own subclasses: ItemAlpha, ItemBeta
-== 2. downcast sites ==
+== 2. downcast sites ... ==
    same target cast in >=2 files (1 of 1 targets):
       ItemAlpha                2 casts / 2 files: CallerOne.cpp, CallerTwo.cpp
 ```
 
-## What is inside
+## Contents
 
-- `skills/enum-keyed-family/SKILL.md` — decision order, class shape, singleton layer, table filling, downcast rules, and a 9-point audit checklist.
-- `skills/enum-keyed-family/scripts/manager_audit.py` — scans a C++ tree for the checklist signals (manager headers importing subclasses, repeated casts to one target, repeated handlers, raw-pointer getters). Read-only, no dependencies.
-- `tests/` — unit tests for the scanner (fixture tree is built in a temp dir).
+- `skills/enum-keyed-family/SKILL.md` — decision order, class shape, singleton layer, table filling, downcast rules, audit checklist.
+- `skills/enum-keyed-family/scripts/manager_audit.py` — scans a C++ tree for the checklist signals; read-only, no dependencies.
+- `tests/` — unit tests for the scanner.
 
 Pairs with [cpp-coding-rules](https://github.com/newCman1/cpp-coding-rules) for general C++ style.
 
@@ -96,7 +94,7 @@ git clone https://github.com/newCman1/enum-keyed-family.git
 ln -s "$PWD/enum-keyed-family/skills/enum-keyed-family" ~/.pi/agent/skills/enum-keyed-family
 ```
 
-Or as a Pi package: `pi install git:github.com/newCman1/enum-keyed-family`. For Claude Code link the same skill directory into `~/.claude/skills/enum-keyed-family`; for a per-project install use `.agents/skills/enum-keyed-family`. The directory name must stay `enum-keyed-family` (it matches `name` in `SKILL.md`).
+Or as a Pi package: `pi install git:github.com/newCman1/enum-keyed-family`. Claude Code uses `~/.claude/skills/enum-keyed-family`, a per-project install uses `.agents/skills/enum-keyed-family`. The directory name must stay `enum-keyed-family` (it matches `name` in `SKILL.md`).
 
 ## Use
 
@@ -106,10 +104,8 @@ Or as a Pi package: `pi install git:github.com/newCman1/enum-keyed-family`. For 
 
 ```bash
 cd skills/enum-keyed-family
-python3 scripts/manager_audit.py --root <source root>
+python3 scripts/manager_audit.py --root <source root>   # parses C++
 ```
-
-Needs Python 3 only. The script parses C++.
 
 ## Tests
 
