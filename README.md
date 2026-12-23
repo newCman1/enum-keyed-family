@@ -8,18 +8,20 @@ A family of subclasses often grows a factory keyed by an enum, then callers star
 
 ## What is inside
 
-- `SKILL.md` — decision order, class shape, singleton layer, table filling, downcast rules, and a 9-point audit checklist.
-- `scripts/manager_audit.py` — scans a C++ tree for the checklist signals (manager headers importing subclasses, repeated casts to one target, repeated handlers, raw-pointer getters). Read-only, no dependencies.
+- `skills/enum-keyed-family/SKILL.md` — decision order, class shape, singleton layer, table filling, downcast rules, and a 9-point audit checklist.
+- `skills/enum-keyed-family/scripts/manager_audit.py` — scans a C++ tree for the checklist signals (manager headers importing subclasses, repeated casts to one target, repeated handlers, raw-pointer getters). Read-only, no dependencies.
+- `tests/` — unit tests for the scanner (fixture tree is built in a temp dir).
 
 Pairs with [cpp-coding-rules](https://github.com/newCman1/cpp-coding-rules) for general C++ style.
 
 ## Install
 
 ```bash
-git clone https://github.com/newCman1/enum-keyed-family.git ~/.pi/agent/skills/enum-keyed-family
+git clone https://github.com/newCman1/enum-keyed-family.git
+ln -s "$PWD/enum-keyed-family/skills/enum-keyed-family" ~/.pi/agent/skills/enum-keyed-family
 ```
 
-Keep the directory name `enum-keyed-family` (it matches `name` in `SKILL.md`). For Claude Code use `~/.claude/skills/enum-keyed-family`, or `.agents/skills/enum-keyed-family` for a per-project install.
+Or as a Pi package: `pi install git:github.com/newCman1/enum-keyed-family`. For Claude Code link the same skill directory into `~/.claude/skills/enum-keyed-family`; for a per-project install use `.agents/skills/enum-keyed-family`. The directory name must stay `enum-keyed-family` (it matches `name` in `SKILL.md`).
 
 ## Use
 
@@ -28,10 +30,17 @@ Keep the directory name `enum-keyed-family` (it matches `name` in `SKILL.md`). F
 ```
 
 ```bash
+cd skills/enum-keyed-family
 python3 scripts/manager_audit.py --root <source root>
 ```
 
 Needs Python 3 only. The script parses C++.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
 
 ## License
 

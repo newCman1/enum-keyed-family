@@ -1,0 +1,8 @@
+{
+  "name": "enum-keyed-family",
+  "version": "1.0.0",
+  "private": true,
+  "keywords": ["pi-package", "agent-skill"],
+  "pi": { "skills": ["./skills"] },
+  "scripts": { "test": "python3 -m unittest discover -s tests" }
+}
