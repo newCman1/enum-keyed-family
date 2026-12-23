@@ -4,6 +4,41 @@ An [Agent Skill](https://agentskills.io/specification) for the "manager + enum +
 
 Most code needs none of it. The skill gives the decision order first — plain base class unless callers pick by key, singleton only when that key answers process-wide — then the rules for the manager, the fill-once table, and where a cast is allowed.
 
+## Shape
+
+```text
+              callers: ask by key, never switch(kind) + cast
+                              |
+                              v
+              +--------------------------------+
+              | ItemSingleton   (step 3 only)  |
+              |   static ItemManager&          |
+              |     getSingleItemManager()     |
+              +---------------+----------------+
+                              |
+                              v
+              +--------------------------------+
+              | ItemManager                    |
+              |   get(ItemKind) -> shared_ptr  |   header sees enum + base only;
+              |   all()                        |   ItemManager.h includes no subclass
+              |   createAll()                  |
+              |   -- private --                |
+              |   create(ItemKind)             |   the only enum -> class map,
+              |   array<ptr, Count> mItems     |   lives in ItemManager.cpp
+              +---------------+----------------+
+                              | owns
+                              v
+              +--------------------------------+
+              | ItemBase (abstract)            |
+              |   key(kind)  render() = 0      |
+              +-------+----------------+-------+
+                      v                v
+                  ItemAlpha        ItemBeta
+                      ^                ^
+                      |                |
+              ItemAlpha::from(manager)   one cast site, on the subclass itself
+```
+
 ## Before / after
 
 **A manager that imports its own subclasses and fills the table positionally:**
