@@ -24,7 +24,7 @@ Most code needs none of it. The skill gives the decision order first — plain b
               |   createAll()                  |
               |   -- private --                |
               |   create(ItemKind)             |   the only enum -> class map,
-              |   array<ptr, Count> mItems     |   lives in ItemManager.cpp
+              |   mItems[Count] of shared_ptr  |   lives in ItemManager.cpp
               +---------------+----------------+
                               | owns
                               v
