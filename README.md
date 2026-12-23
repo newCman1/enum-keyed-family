@@ -30,13 +30,13 @@ Most code needs none of it. The skill gives the decision order first — plain b
                               v
               +--------------------------------+
               | ItemBase (abstract)            |
-              |   key(kind)  render() = 0      |
+              |   kind() const  render() = 0   |
               +-------+----------------+-------+
                       v                v
                   ItemAlpha        ItemBeta
-                      ^                ^
-                      |                |
-              ItemAlpha::from(manager)   one cast site, on the subclass itself
+
+  a caller that needs ItemAlpha's own API:
+      ItemAlpha::from(manager)->resetAlpha()   one cast site, on the subclass itself
 ```
 
 ## Before / after
