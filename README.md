@@ -41,67 +41,74 @@ Most code needs none of it. The skill gives the decision order first — plain b
 
 ## Before / after
 
-**A manager that imports its own subclasses and fills the table positionally:**
+**1. What the header includes**
 
+before:
 ```cpp
-// ItemManager.h — before: one subclass change rebuilds every caller
+// ItemManager.h — knows every subclass
 #include "ItemAlpha.h"
 #include "ItemBeta.h"
-
-class ItemManager {
-public:
-    ItemBase* get(ItemKind kind);
-private:
-    std::array<ItemBase*, 2> mItems;
-};
-
-// ItemManager.cpp — before: order mirrors the enum, a mistake stays silent
-ItemManager::ItemManager()
-    : mItems{new ItemAlpha(), new ItemBeta()} {}
 ```
 
+after:
 ```cpp
-// ItemManager.h — after: the header sees only the enum and the base
+// ItemManager.h — knows only the enum and the base
 #include "ItemBase.h"
-#include <memory>
+// ItemManager.cpp includes ItemAlpha.h / ItemBeta.h
+```
 
-class ItemManager {
-public:
-    std::shared_ptr<ItemBase> get(ItemKind kind) const;
-    void createAll();
-private:
-    std::shared_ptr<ItemBase> create(ItemKind kind);
-    std::array<std::shared_ptr<ItemBase>, static_cast<std::size_t>(ItemKind::Count)> mItems;
-    bool mFilled = false;
-};
+**2. What `get` hands back**
 
-// ItemManager.cpp — after: one enum -> class map, no default:, fallback for bad casts
+before:
+```cpp
+ItemBase* get(ItemKind kind);                  // raw pointer, owner unclear
+```
+
+after:
+```cpp
+std::shared_ptr<ItemBase> get(ItemKind kind) const;   // same handle the table holds
+```
+
+**3. How the table is built**
+
+before:
+```cpp
+ItemManager::ItemManager()
+    : mItems{new ItemAlpha(), new ItemBeta()} {}   // positional: order must match the enum
+```
+
+after:
+```cpp
 std::shared_ptr<ItemBase> ItemManager::create(ItemKind kind)
 {
-    switch (kind) {
+    switch (kind) {                            // the only enum -> class map
     case ItemKind::Alpha:
         return std::make_shared<ItemAlpha>(mContext);
     case ItemKind::Beta:
         return std::make_shared<ItemBeta>(mContext);
     case ItemKind::Count:
-        break;
+        break;                                 // no default: -Wswitch catches a new member
     }
-    return nullptr;
+    return nullptr;                            // out-of-range cast -> nothing
 }
 ```
 
-**The same downcast copied into every caller file:**
+**4. Where the downcast lives**
 
+before — every caller repeats it:
 ```cpp
-// CallerOne.cpp and CallerTwo.cpp — before: the cast leaked out of the family
+// CallerOne.cpp, CallerTwo.cpp, CallerThree.cpp ...
 auto* alpha = static_cast<ItemAlpha*>(manager.get(ItemKind::Alpha).get());
 alpha->resetAlpha();
+```
 
-// after: one cast site, on the subclass itself; ItemManager.h stays clean
+after — one cast site, on the subclass itself:
+```cpp
+// CallerOne.cpp
 ItemAlpha::from(manager)->resetAlpha();
 ```
 
-The scanner reports these before the fix:
+The scanner reports 1, 2 and 4 before the fix:
 
 ```text
 $ python3 skills/enum-keyed-family/scripts/manager_audit.py --root src
