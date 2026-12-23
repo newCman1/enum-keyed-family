@@ -8,12 +8,78 @@ A family of subclasses often grows a factory keyed by an enum, then callers star
 
 ## Before / after
 
-| Before the skill | After |
-|---|---|
-| Every subclass family grows a manager, a table, and a singleton "just in case" | Decision order first: plain base + virtuals is the default, a manager needs callers picking by key, a singleton needs process-wide state |
-| Manager header includes every subclass, so one member change rebuilds the world | Interface sees enum + base only; the enum → class switch lives in `.cpp`; `headerImports` is reported |
-| `static_cast<SubB*>` repeated across caller files | One cast site on the subclass itself; the scanner lists casts per target and flags targets cast in ≥2 files |
-| Table filled by position in a constructor, `get` hands out raw pointers | Fill-once table sized from a `Count` sentinel, `switch` without `default`, smart-pointer handle end-to-end — and smells reported |
+**A manager that imports its own subclasses and fills the table positionally:**
+
+```cpp
+// ItemManager.h — before: one subclass change rebuilds every caller
+#include "ItemAlpha.h"
+#include "ItemBeta.h"
+
+class ItemManager {
+public:
+    ItemBase* get(ItemKind kind);
+private:
+    std::array<ItemBase*, 2> mItems;
+};
+
+// ItemManager.cpp — before: order mirrors the enum, a mistake stays silent
+ItemManager::ItemManager()
+    : mItems{new ItemAlpha(), new ItemBeta()} {}
+```
+
+```cpp
+// ItemManager.h — after: the header sees only the enum and the base
+#include "ItemBase.h"
+#include <memory>
+
+class ItemManager {
+public:
+    std::shared_ptr<ItemBase> get(ItemKind kind) const;
+    void createAll();
+private:
+    std::shared_ptr<ItemBase> create(ItemKind kind);
+    std::array<std::shared_ptr<ItemBase>, static_cast<std::size_t>(ItemKind::Count)> mItems;
+    bool mFilled = false;
+};
+
+// ItemManager.cpp — after: one enum -> class map, no default:, fallback for bad casts
+std::shared_ptr<ItemBase> ItemManager::create(ItemKind kind)
+{
+    switch (kind) {
+    case ItemKind::Alpha:
+        return std::make_shared<ItemAlpha>(mContext);
+    case ItemKind::Beta:
+        return std::make_shared<ItemBeta>(mContext);
+    case ItemKind::Count:
+        break;
+    }
+    return nullptr;
+}
+```
+
+**The same downcast copied into every caller file:**
+
+```cpp
+// CallerOne.cpp and CallerTwo.cpp — before: the cast leaked out of the family
+auto* alpha = static_cast<ItemAlpha*>(manager.get(ItemKind::Alpha).get());
+alpha->resetAlpha();
+
+// after: one cast site, on the subclass itself; ItemManager.h stays clean
+ItemAlpha::from(manager)->resetAlpha();
+```
+
+The scanner reports these before the fix:
+
+```text
+$ python3 skills/enum-keyed-family/scripts/manager_audit.py --root src
+== 1. manager candidates ==
+   ItemManager.h    includes=3    [table] get(ItemKind), create(ItemKind)
+      family=ItemBase  subclasses=2  headerImports=2
+      !! header pulls in its own subclasses: ItemAlpha, ItemBeta
+== 2. downcast sites ==
+   same target cast in >=2 files (1 of 1 targets):
+      ItemAlpha                2 casts / 2 files: CallerOne.cpp, CallerTwo.cpp
+```
 
 ## What is inside
 
