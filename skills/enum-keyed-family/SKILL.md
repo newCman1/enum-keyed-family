@@ -8,8 +8,7 @@ license: MIT
 
 Architectural pattern and boundary guide: when a family of subclasses should be managed behind an enum
 and common base, how dependencies and ownership boundaries are drawn, and how downcasts are contained.
-**Most code needs none of it** - pay each piece only when the situation asks. (For general C++ coding
-mechanics such as pointer/cast operators, condition shape, or comment style, see `cpp-coding-rules`.)
+**Most code needs none of it** - pay each piece only when the situation asks.
 
 ## Decide in this order
 

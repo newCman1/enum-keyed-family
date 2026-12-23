@@ -1,22 +1,18 @@
 # enum-keyed-family
 
-An [Agent Skill](https://agentskills.io/specification) that stops C++ codebases from **under-isolating** (leaking `switch(kind)` + `static_cast` + subclass `#include`s everywhere) or **over-engineering** (building singleton managers for 2 simple classes).
+An [Agent Skill](https://agentskills.io/specification) that guides AI coding agents on **when to build (and when to skip)** the C++ `Manager + Enum + Base` pattern — plus a read-only scanner to catch header and downcast leaks.
 
-It gives AI agents a **3-step decision gate**, an **isolated `Manager + Enum + Base` architecture**, and a **read-only C++ scanner** to catch dependency and downcast leaks.
+## Why This Exists: Agent Coding Problems Solved
 
-## What It Does (At a Glance)
+When AI coding agents design multi-variant C++ modules (handlers, parsers, providers, plugins), they commonly hit four architectural mistakes:
 
-| Problem | Without this skill | With `enum-keyed-family` |
+| Agent Failure Mode | What Goes Wrong in Practice | How `enum-keyed-family` Fixes It |
 |---|---|---|
-| **Over-engineering** | Jumps straight to `Singleton + Factory + Manager` for 2 classes or constant lookups | Follows a strict **3-step gate** — skips manager/singleton unless earned |
-| **Header coupling** | `ItemManager.h` includes every subclass; changing 1 subclass rebuilds the module | `ItemManager.h` sees **only `ItemKind` + `ItemBase`**; subclasses live in `.cpp` |
-| **Scattered downcasts** | `static_cast<ItemAlpha*>(mgr.get(Kind::Alpha).get())` copy-pasted across caller files | **One cast site** on the subclass itself (`ItemAlpha::from(mgr)`) |
-| **Fragile construction** | Positional array init (`{new Alpha, new Beta}`) or `default:` hiding missing enum cases | Exhaustive `switch` (no `default:`, caught by `-Wswitch`) + consistent `shared_ptr` |
+| **Over-engineering small tasks** | Jumps straight to `Singleton + Factory + Manager` for 2–3 classes or simple enum-to-text lookups | Enforces a **3-step decision gate** — skips manager/singleton unless earned |
+| **Header coupling** | `ItemManager.h` includes every concrete subclass; editing 1 subclass forces module-wide rebuilds | `ItemManager.h` depends **only on `ItemKind` + `ItemBase`**; subclasses live strictly in `.cpp` |
+| **Downcast & `switch` leaks** | Repeats `switch(kind)` + `static_cast<ItemAlpha*>(...)` across caller files | Contains downcasts to **one site** on the subclass itself (`ItemAlpha::from(mgr)`) |
+| **Fragile construction & state** | Uses positional array init (`{new Alpha, new Beta}`), hides missing cases with `default:`, returns raw pointers, or makes session state a global singleton | Requires exhaustive `switch` (no `default:`, caught by `-Wswitch`), consistent `shared_ptr`, and separate `XxxSingleton` |
 
-> **Pairs with [`cpp-coding-rules`](https://github.com/newCman1/cpp-coding-rules):**
-> - **`enum-keyed-family`** = **Architecture rules** (when to introduce a `Manager + Enum + Base` family, dependency isolation, downcast containment).
-> - **`cpp-coding-rules`** = **Code-level rules** (file layout, naming, error handling, ownership, function length, mechanical `rg` audit).
->
 > **General C++ vs Qt:** This is a **pure C++** architecture pattern (examples below use standard C++). In **Qt** projects, `XxxBase` should inherit `QObject` directly as one middle base class rather than adding a separate non-`QObject` mixin, and `manager_audit.py` automatically filters out Qt framework virtuals (`paintEvent`, `eventFilter`, etc.).
 
 ---
