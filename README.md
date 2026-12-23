@@ -1,5 +1,7 @@
 # enum-keyed-family
 
+**English** | [简体中文](README.zh-CN.md)
+
 An [Agent Skill](https://agentskills.io/specification) that guides AI coding agents on **when to build (and when to skip)** the C++ `Manager + Enum + Base` pattern — plus a read-only scanner to catch header and downcast leaks.
 
 ## Why This Exists: Agent Coding Problems Solved
