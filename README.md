@@ -6,6 +6,15 @@ An [Agent Skill](https://agentskills.io/specification) for the "manager + enum +
 
 A family of subclasses often grows a factory keyed by an enum, then callers start casting to subclasses in many files, and the base grows methods only two members use. This skill gives the decision order first — most code needs a plain base class and nothing more — then the rules for the manager, the optional singleton, the fill-once table, and where a cast is allowed.
 
+## Before / after
+
+| Before the skill | After |
+|---|---|
+| Every subclass family grows a manager, a table, and a singleton "just in case" | Decision order first: plain base + virtuals is the default, a manager needs callers picking by key, a singleton needs process-wide state |
+| Manager header includes every subclass, so one member change rebuilds the world | Interface sees enum + base only; the enum → class switch lives in `.cpp`; `headerImports` is reported |
+| `static_cast<SubB*>` repeated across caller files | One cast site on the subclass itself; the scanner lists casts per target and flags targets cast in ≥2 files |
+| Table filled by position in a constructor, `get` hands out raw pointers | Fill-once table sized from a `Count` sentinel, `switch` without `default`, smart-pointer handle end-to-end — and smells reported |
+
 ## What is inside
 
 - `skills/enum-keyed-family/SKILL.md` — decision order, class shape, singleton layer, table filling, downcast rules, and a 9-point audit checklist.
